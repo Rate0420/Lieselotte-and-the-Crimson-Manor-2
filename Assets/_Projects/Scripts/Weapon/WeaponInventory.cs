@@ -15,6 +15,7 @@ public class WeaponInventory : MonoBehaviour
     public WeaponTemplate rapierTemplate;
     public WeaponTemplate vermilion;
     public WeaponTemplate vermilionBerserker;
+    public WeaponTemplate vermilionFighter;
 
     // 付呪データベース（初期付呪用）
     [SerializeField] public Enchantment defaultEnchantmentDB;
@@ -77,7 +78,7 @@ public class WeaponInventory : MonoBehaviour
         if(testFlag)
         {
             var instance = new WeaponInstance(
-                vermilion,
+                vermilionFighter,
                 defaultEnchantmentDB
             );
             weapons[0] = instance;
@@ -327,6 +328,7 @@ public class WeaponInventory : MonoBehaviour
         if (greatswordTemplate != null && greatswordTemplate.weaponName == id) return greatswordTemplate;
         if (rapierTemplate != null && rapierTemplate.weaponName == id) return rapierTemplate;
         if (vermilion != null && vermilion.weaponName == id) return vermilion;
+        if(vermilionBerserker != null && vermilionBerserker.weaponName == id) return vermilionBerserker;
         return null;
     }
 

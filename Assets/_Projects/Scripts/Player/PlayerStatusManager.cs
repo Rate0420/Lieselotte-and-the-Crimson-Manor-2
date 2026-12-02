@@ -192,15 +192,20 @@ public class PlayerStatusManager : MonoBehaviour
         CurrentHp = MaxHp;
 
         // •Ší‚ÌŒ©‚½–Ú‚ğ•Ï‚¦‚é
-        for (int i = 0; i < WeaponObjects.Length; i++)
+        Debug.Log(WeaponObjects);
+        if (WeaponObjects != null)
         {
-            if (i == (int)weaponInstance.WeaponType)
+            for (int i = 0; i < WeaponObjects.Length; i++)
             {
-                WeaponObjects[i].SetActive(true);
-            }
-            else
-            {
-                WeaponObjects[i].SetActive(false);
+                if (WeaponObjects[i] == null) continue;
+                if (i == (int)weaponInstance.WeaponType)
+                {
+                    WeaponObjects[i].SetActive(true);
+                }
+                else
+                {
+                    WeaponObjects[i].SetActive(false);
+                }
             }
         }
 

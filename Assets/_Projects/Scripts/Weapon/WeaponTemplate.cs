@@ -9,7 +9,8 @@ public enum WeaponType
     greatsword,
     rapier,
     vermilion1,
-    vermilionBerserker
+    vermilionBerserker,
+    vermilionFighter
     // ƒJƒeƒSƒŠ[‚ğ‘‚â‚·‚È‚ç‚±‚±‚ğ’Ç‰Á
 }
 
