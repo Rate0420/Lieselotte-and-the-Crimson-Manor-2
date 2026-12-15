@@ -1873,11 +1873,17 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 59feac29b8d85234cbfcc218fcce74f1, type: 3}
   - {fileID: 21300000, guid: 8fbf85705afb05f41974cb1c0b09310e, type: 3}
   - {fileID: 21300000, guid: d0a86e3db0f15bc4eb160367b181c2d2, type: 3}
+  - {fileID: 21300000, guid: 4c058fe9866d89949a2e5ec4e3ec041d, type: 3}
+  - {fileID: 21300000, guid: a758571b50d8c3946bc5e16aea872eca, type: 3}
+  - {fileID: 21300000, guid: 7ab9ac28fcd14654db20cc01100c3873, type: 3}
   weaponNameText: {fileID: 1962802333}
   weaponName:
   - "\u9A0E\u58EB\u56E3\u306E\u30B7\u30E7\u30FC\u30C8\u30BD\u30FC\u30C9\u200B"
   - "\u30C4\u30F4\u30A1\u30A4\u30D8\u30F3\u30C0\u30FC"
   - "\u9280\u9583\u306E\u30EC\u30A4\u30D4\u30A2"
+  - "\u9B54\u65CF\u306E\u9B42"
+  - "\u72C2\u6226\u58EB\u306E\u9B42"
+  - "\u95D8\u58EB\u306E\u9B42"
   weaponDatabase: {fileID: 11400000, guid: a462996205a2a0d46a4cbdec45cdb54c, type: 2}
   enchantmentDB: {fileID: 11400000, guid: db060e7a056ba3947bb5ab4b93e7838d, type: 2}
 --- !u!114 &778837048

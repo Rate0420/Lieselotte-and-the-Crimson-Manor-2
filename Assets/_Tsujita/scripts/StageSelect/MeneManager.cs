@@ -30,6 +30,8 @@ public class MeneManager : MonoBehaviour
     private GameObject _homeReturnButton;
     private Coroutine _pendingPanelFocus;
 
+    public bool vermilionFlg;
+
     public void Awake()
     {
 

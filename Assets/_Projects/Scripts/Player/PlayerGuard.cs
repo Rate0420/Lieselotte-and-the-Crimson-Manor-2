@@ -9,10 +9,10 @@ public class PlayerGuard : MonoBehaviour
     {
         Debug.Log("がーど");
         // guardフラグをオンにする
-        if (playerStatusManager.CurrentVitality < playerStatusManager.GuardVitalityConsumption) return;
         playerManager.GuardFlg = true;
         playerManager.ContinuousPlayAnim(playerManager.aNameGuard, 0.02f);
         playerStatusManager.GuardOnOff(true);
+        playerManager.PlayerDamageReceiver.OnGuardStart();
     }
 
     public void GuardRelease()

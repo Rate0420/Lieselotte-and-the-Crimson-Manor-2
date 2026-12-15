@@ -275,11 +275,19 @@ public class WeaponSelectPanel : MonoBehaviour
     // 選択中の武器を装備スロットに入れる
     void equipmentUI(int i)
     {
-        equipmentWeaponIcon[i].texture = selectedWeaponIcon.texture;
-        equipmentEnchantmentTexts[i * 3 + 0].text = enchantmentTexts[0].text;
-        equipmentEnchantmentTexts[i * 3 + 1].text = enchantmentTexts[1].text;
-        equipmentEnchantmentTexts[i * 3 + 2].text = enchantmentTexts[2].text;
-        soundPush.DecisionPush();
+        if (CheckWeaponType())
+        {
+            equipmentWeaponIcon[i].texture = selectedWeaponIcon.texture;
+            equipmentEnchantmentTexts[i * 3 + 0].text = enchantmentTexts[0].text;
+            equipmentEnchantmentTexts[i * 3 + 1].text = enchantmentTexts[1].text;
+            equipmentEnchantmentTexts[i * 3 + 2].text = enchantmentTexts[2].text;
+            soundPush.DecisionPush();
+        }
+        else
+        {
+            soundPush.CancelPush();
+            Debug.Log("選択中の武器のタイプが現在のキャラクターのタイプと一致していません");
+        }
     }
 
 
@@ -307,6 +315,36 @@ public class WeaponSelectPanel : MonoBehaviour
             targetCenter / (contentHeight - viewportHeight);
 
         targetScrollPos = Mathf.Clamp01(1f - normalized);
+    }
+
+    bool CheckWeaponType()
+    {
+        // 選択中の武器のタイプと現在のキャラクターのタイプが一致しているならばtrue
+        bool b = false;
+
+        var weapon = inventory.GetWeapon(selectIndex);
+        switch (weapon.WeaponType)
+        { 
+            case WeaponType.sword_Shield:
+            case WeaponType.greatsword:
+            case WeaponType.rapier:
+                if (!menuManager.vermilionFlg)
+                    b = true;
+                else
+                    b = false;
+                    break;
+            case WeaponType.vermilion1:
+            case WeaponType.vermilionBerserker:
+            case WeaponType.vermilionFighter:
+                if (menuManager.vermilionFlg)
+                    b = true;
+                else
+                    b = false;
+                break;
+
+        }
+
+        return b;
     }
 
 }

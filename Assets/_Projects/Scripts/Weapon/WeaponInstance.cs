@@ -29,6 +29,8 @@ public class WeaponInstance
     public float UniqueAttackBoost;
     public float AdversityBoost;
     public float PoisonAttack;
+    public float EnemyAtkDown;
+    public float EnemySpdDown;
     //固有スキルのステータス
     public float ParryDamage;
     public float ParryBoost;
@@ -71,6 +73,17 @@ public class WeaponInstance
 
             return enchantCount;
         }
+    }
+
+    // WeaponTypeを見て、リーゼロッテが装備できる武器かどうかを返す
+    public bool IsLiselotte()
+    { 
+        if(WeaponType == WeaponType.sword_Shield 
+            || WeaponType == WeaponType.greatsword
+            || WeaponType == WeaponType.rapier)
+            return true;
+        else 
+            return false;
     }
 
 
@@ -120,6 +133,8 @@ public class WeaponInstance
         finishAttackBoost = 1f;
         UniqueAttackBoost = 1f;
         AdversityBoost = 1f;
+        EnemyAtkDown = 0f;
+        EnemySpdDown = 0f;
         ParryDamage = 0f;
         WeaponType = weaponTemplate.weaponType;
         PoisonAttack = 0f;
@@ -127,6 +142,7 @@ public class WeaponInstance
         ParryBoost = 1f;
 
     }
+
 
 
     /// <summary>
@@ -181,7 +197,10 @@ public class WeaponInstance
                     firstAttackBoost = value; break;
 
                 case EnchantmentDataBase.EnchantmentName.フィニッシュ強化:
+
                     finishAttackBoost = value; break;
+
+
 
                 case EnchantmentDataBase.EnchantmentName.攻撃速度上昇:
                     attackSpeed += value;
@@ -192,12 +211,25 @@ public class WeaponInstance
                     break;
 
                 case EnchantmentDataBase.EnchantmentName.逆境:
+
                     AdversityBoost += value;
+
                     break;
+
+                case EnchantmentDataBase.EnchantmentName.敵攻撃低下:
+
+                    EnemyAtkDown = value;
+
+                    break;
+
+                case EnchantmentDataBase.EnchantmentName.移動低下:
+                    EnemySpdDown = value;
+                    break;
+
                 case EnchantmentDataBase.EnchantmentName.毒付与:
 
-                    PoisonAttack += value;
-                    Debug.Log($"【毒付与】武器に毒付与を適用：効果量={value}");
+                    PoisonAttack = value;
+                    //Debug.Log($"【毒付与】武器に毒付与を適用：効果量={value}");
                     break;
 
                 case EnchantmentDataBase.EnchantmentName.パリィ時ダメージ:
@@ -212,7 +244,6 @@ public class WeaponInstance
         }
 
     }
-
     /// <summary>
     /// 付呪スロットを付いている数分セットする関数
     /// </summary>
@@ -276,13 +307,13 @@ public class EnchantmentSlot
         //return enchantLevel;
         //こうか？
 
-        Debug.Log(
-    $"DB={enchantmentDB.name}, " +
-    $"付呪={data.Name}, " +
-    $"Lv={enchantLevel}, " +
-    $"Element1={data.Efficacy[1]}, " +
-    $"取得値={data.Efficacy[enchantLevel]}"
-);
+//        Debug.Log(
+//    $"DB={enchantmentDB.name}, " +
+//    $"付呪={data.Name}, " +
+//    $"Lv={enchantLevel}, " +
+//    $"Element1={data.Efficacy[1]}, " +
+//    $"取得値={data.Efficacy[enchantLevel]}"
+//);
 
         return data.Efficacy[enchantLevel];
     }

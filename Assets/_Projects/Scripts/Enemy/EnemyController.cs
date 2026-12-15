@@ -25,6 +25,7 @@ public class EnemyController : MonoBehaviour
     [SerializeField] int hpMax;          // 敵の最大体力
     [SerializeField] EnemyPostureGauge enemyPostureGauge; // 敵の体勢ゲージ
     [SerializeField] ComboManager comboManager; // コンボマネージャー
+    public float GuardConsumeRate = 1;
 
     public float warningTime = 0.5f;
 
@@ -44,9 +45,16 @@ public class EnemyController : MonoBehaviour
 
     float DownAtkWait = 1f;
 
+    [Header("移動速度設定")]
+    private float temporaryMoveSpeedDown = 1;
+    private Coroutine moveSpeedDownCoroutine;
+
     [Header("毒設定")]
     [SerializeField] private float poisonInterval = 1f;
     [SerializeField] private float poisonDuration = 5f;
+
+    private float temporaryAttackDown = 1f;
+    private Coroutine attackDownCoroutine;
 
     private Coroutine poisonCoroutine;
 
@@ -306,7 +314,7 @@ public class EnemyController : MonoBehaviour
             t += Time.deltaTime;
             transform.position = Vector3.MoveTowards(transform.position,
                                                      player.transform.position,
-                                                     moveSpeed * Time.deltaTime);
+                                                     GetCurrentMoveSpeed() * Time.deltaTime);
             yield return null;
         }
     }
@@ -376,6 +384,7 @@ public class EnemyController : MonoBehaviour
             {
                 isdownHit = true;
                 PlayerManager pm = other.GetComponentInParent<PlayerManager>();
+                Debug.Log(pm);
 
                 StartCoroutine(hitDownAttack(pm));
                 return;
@@ -423,8 +432,29 @@ public class EnemyController : MonoBehaviour
                         damage = psm.ApplyAdversity(psm.UniqueAttack);
                         hpBar.ApplyDamage(damage);
 
+                        // ダメージエフェクト
+                        Instantiate(
+                            damageEffect,
+                            transform.position + new Vector3(0, 1, 0),
+                            Quaternion.identity
+                        );
 
+                        // ダメージSE
+                        int seIndex = Random.Range(0, 3);
+                        switch (seIndex)
+                        {
+                            case 0:
+                                SoundManager.Instance.PlaySE("命中音血高");
+                                break;
+                            case 1:
+                                SoundManager.Instance.PlaySE("命中音血中");
+                                break;
+                            case 2:
+                                SoundManager.Instance.PlaySE("命中音血低");
+                                break;
+                        }
                         break;
+
                     }
                 case "GuardCounter":
                     damage = psm.ApplyAdversity(Mathf.FloorToInt(psm.playerManager.playerGuardCounter.Damage * psm.attackBuffRate));
@@ -439,27 +469,29 @@ public class EnemyController : MonoBehaviour
             {
                 comboManager.ComboContinues();
 
-                // 有効な攻撃が命中したときだけコンボ加算
-                if (didDamage)
-                {
-                    // 毒の受け渡し確認
-                    Debug.Log(
-                        $"【毒チェック】hasPoisonEnchantment={psm.hasPoisonEnchantment}, " +
-                        $"PoisonAttack={psm.PoisonAttack}"
-                    );
+                // 敵攻撃力低下：30%の確率で3秒間発動
+                psm.TryApplyEnemyAttackDown(this);
+                // 敵移動速度低下
+                psm.TryApplyEnemyMoveSpeedDown(this);
 
-                    if (psm.hasPoisonEnchantment && psm.PoisonAttack > 0)
-                    {
-                        Debug.Log($"【毒付与発動】毒ダメージ={psm.PoisonAttack}");
-                        ApplyPoison(psm.PoisonAttack);
-                    }
-                    else
-                    {
-                        Debug.Log("【毒付与されていない】");
-                    }
+                // 毒の受け渡し確認
+                Debug.Log(
+                    $"【毒チェック】hasPoisonEnchantment={psm.hasPoisonEnchantment}, " +
+                    $"PoisonAttack={psm.PoisonAttack}"
+                );
+
+                if (psm.hasPoisonEnchantment && psm.PoisonAttack > 0)
+                {
+                    Debug.Log($"【毒付与発動】毒ダメージ={psm.PoisonAttack}");
+                    ApplyPoison(psm.PoisonAttack);
+                }
+                else
+                {
+                    Debug.Log("【毒付与されていない】");
+                }
 
                     // 以下のダメージエフェクトとSEの処理はそのまま
-                }
+                
 
                 // ダメージエフェクト
                 Instantiate(
@@ -682,6 +714,69 @@ public class EnemyController : MonoBehaviour
         Debug.Log("【毒コルーチン終了】");
 
         poisonCoroutine = null;
+    }
+
+    public void ApplyTemporaryAttackDown(float reduction, float duration)
+    {
+        temporaryAttackDown = Mathf.Clamp01(reduction);
+
+        // 効果中に再発動したら時間を更新
+        if (attackDownCoroutine != null)
+        {
+            StopCoroutine(attackDownCoroutine);
+        }
+
+        attackDownCoroutine = StartCoroutine(
+            AttackDownTimer(duration)
+        );
+    }
+
+    private IEnumerator AttackDownTimer(float duration)
+    {
+        yield return new WaitForSeconds(duration);
+
+        temporaryAttackDown = 1f;
+        attackDownCoroutine = null;
+
+        Debug.Log("[敵攻撃低下終了] 敵の攻撃力が元に戻りました");
+    }
+
+    public float GetEnemyAttackRate()
+    {
+        return 1f * temporaryAttackDown;
+    }
+
+    // 一時的な移動速度低下
+    public void ApplyTemporaryMoveSpeedDown(float reduction, float duration)
+    {
+        temporaryMoveSpeedDown = Mathf.Clamp01(reduction);
+
+        // 効果中に再発動したら時間をリセット
+        if (moveSpeedDownCoroutine != null)
+        {
+            StopCoroutine(moveSpeedDownCoroutine);
+        }
+
+        moveSpeedDownCoroutine = StartCoroutine(
+            MoveSpeedDownTimer(duration)
+        );
+    }
+
+    private IEnumerator MoveSpeedDownTimer(float duration)
+    {
+
+        yield return new WaitForSeconds(duration);
+
+        temporaryMoveSpeedDown = 1f;
+        moveSpeedDownCoroutine = null;
+
+        Debug.Log("[敵移動速度低下終了] 移動速度が元に戻りました");
+    }
+
+    // 現在の移動速度を取得
+    private float GetCurrentMoveSpeed()
+    {
+        return moveSpeed * temporaryMoveSpeedDown;
     }
 
 }

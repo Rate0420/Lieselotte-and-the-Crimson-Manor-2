@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Security.Cryptography.X509Certificates;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -32,6 +33,8 @@ public class PlayerManager : MonoBehaviour
     public bool isLiselotte;   // キャラクターフラグ(trueでガードカウンター、パリィが有効。　falseで弾き、緊急回避有効)
 
     [SerializeField] Material trailMat;
+    public Material WeaponMat;
+    public Material EyeMat;
     Color changeColor;
 
     Vector3 moveDir;
@@ -106,6 +109,10 @@ public class PlayerManager : MonoBehaviour
     public float rotateSpeed = 10f;  // 回転速度
     [SerializeField] float trailFadeTime = 0.5f; // トレイルのフェード時間
 
+    public SkinnedMeshRenderer facemesh;
+    public ParticleSystem VermilionParticle;
+
+
     private void Awake()
     {
         // VSyncCount を Dont Sync に変更
@@ -121,6 +128,10 @@ public class PlayerManager : MonoBehaviour
         changeColor = trailMat.color;
         //if (this.tag == "Player1") opponent = GameObject.FindWithTag("Player2").transform;
         //if (this.tag == "Player2") opponent = GameObject.FindWithTag("Player1").transform;
+        if (!isLiselotte)
+        {
+            EyeMat = facemesh.materials[1];
+        }
     }
 
 
@@ -507,6 +518,7 @@ public class PlayerManager : MonoBehaviour
         if (trailFadeCoroutine != null) { StopCoroutine(trailFadeCoroutine); trailFadeCoroutine = null; }
         changeColor.a = 0.2f;
         trailMat.color = changeColor;
+
     }
     // trailMatのalphaを0にする
     // フェードする
@@ -534,9 +546,48 @@ public class PlayerManager : MonoBehaviour
 
     public void ChangeColorTrail(Color color)
     {
-        color.a = changeColor.a;
-        changeColor = color;
-        trailMat.color = color;
+        if (!isLiselotte)
+        {
+            color.a = changeColor.a;
+            Debug.Log("ChangeColorEye: " + color.ToString());
+            if (color.r == 0 && color.g == 1 && color.b == 1)
+            {
+                
+
+                EyeMat.SetColor("_EmissionColor", new Color(500, 500, 500, 1));
+                // もし、ヴェルミリオンのパーティクルが再生中でなければ、再生する。
+                if (VermilionParticle != null && !VermilionParticle.isPlaying)
+                {
+                    Debug.Log("目");
+                    VermilionParticle.Play();
+                }
+            }
+            else
+            {
+                EyeMat.SetColor("_EmissionColor", Color.black);
+
+                Debug.Log("目2");
+                VermilionParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+
+            }
+        }
+        else
+        {
+            color.a = changeColor.a;
+            changeColor = color;
+            trailMat.color = color;
+            Debug.Log("ChangeColorTrail: " + color.ToString());
+            if (color.r == 0 && color.g == 1 && color.b == 1)
+            {
+                Debug.Log("ChangeColorTrail: Emission ON");
+                WeaponMat.EnableKeyword("_EMISSION");
+            }
+            else
+            {
+                WeaponMat.DisableKeyword("_EMISSION");
+            }
+        }
     }
 
     public void GiveInvincible(float a)

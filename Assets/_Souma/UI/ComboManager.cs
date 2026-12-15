@@ -70,7 +70,7 @@ public class ComboManager : MonoBehaviour
         {
             if (uniqueCombo == 10)
                 SoundManager.Instance.PlaySE("固有技使用可能音");
-            playerManager.ChangeColorTrail(new Color(0, 1, 1, 1));
+            playerManager.ChangeColorTrail(Color.cyan);
         }
         else
         {
@@ -91,6 +91,7 @@ public class ComboManager : MonoBehaviour
         uniqueCombo = 0;
         comboText.text = "" + nowCombo;
         playerManager.playerStatusManager.MeleeAtk = baseMeleeAtk;
+        playerManager.ChangeColorTrail(Color.white);
     }
 
     /// <summary>

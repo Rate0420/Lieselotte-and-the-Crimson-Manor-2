@@ -27,6 +27,7 @@ MonoBehaviour:
   baseParryReceptionTime: 0.3
   baseComboGraceTime: 1.5
   baseGuradStaminaLoss: 35
+  baseFatalAttackTime: 0.8
   MAX_Stamina: 100
   FatalAttackTime: 0.8
   weaponArtsDamage: 2
@@ -36,7 +37,7 @@ MonoBehaviour:
   CharacterMotionSet:
     AnimatorController: {fileID: 9100000, guid: 5c9639231b9884c4987a8eff127a58b9, type: 2}
     AttackMotionTimes:
-    - 0.4
+    - 0.6
     - 0.4
     - 0.7
     AttackColliderTiming: []

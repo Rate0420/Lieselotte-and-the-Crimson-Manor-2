@@ -5,8 +5,12 @@ using System.Collections.Generic;
 public class InventorySaveData
 {
     public List<WeaponSaveData> weapons = new();
-    // 所持一覧のどの武器を装備しているかを保存する。項目のない旧セーブでは0になる。
+    // 旧セーブ(装備位置が1つだけ)との互換用。今はリーゼロッテの装備位置を書き込み、
+    // キャラごとの位置がない旧セーブを読むときにだけ使う。
     public int equipmentIndex;
+    // キャラごとに装備している武器の、所持一覧での位置。項目のない旧セーブでは-1になる。
+    public int lieselotteEquipmentIndex = -1;
+    public int vermilionEquipmentIndex = -1;
 }
 
 [Serializable]

@@ -16,20 +16,21 @@ MonoBehaviour:
   displayName: "\u30C6\u30B9\u30C8\u6B66\u56683"
   description: "\u3053\u308C\u306F\u30C6\u30B9\u30C8\u7528\u6B66\u56683\n"
   weaponType: 5
-  weaponIcon: {fileID: 21300000, guid: 59feac29b8d85234cbfcc218fcce74f1, type: 3}
+  weaponIcon: {fileID: 21300000, guid: 7ab9ac28fcd14654db20cc01100c3873, type: 3}
   weaponPrefab: {fileID: 0}
-  basePower: 10
+  basePower: 8
   baseHP: 100
   baseStaminaRecoverySpeed: 10
   baseAttackSpeed: 1
   baseMoveSpeed: 1
-  baseFatalAttackDamage: 10
-  baseParryReceptionTime: 0.4
+  baseFatalAttackDamage: 20
+  baseParryReceptionTime: 0.3
   baseComboGraceTime: 2
   baseGuradStaminaLoss: 30
+  baseFatalAttackTime: 0.8
   MAX_Stamina: 100
   FatalAttackTime: 2
-  weaponArtsDamage: 4
+  weaponArtsDamage: 5
   parryStartFrame: 0
   parryEndFrame: 0.2
   parryFailStaminaCost: 30

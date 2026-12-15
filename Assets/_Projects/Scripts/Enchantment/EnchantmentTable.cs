@@ -63,4 +63,10 @@ public class EnchantmentTablesDataBase
     public int ParryUp;
     [Header("ƒWƒƒƒXƒK‹­‰»")]
     public int JGUp;
+    [Header("UŒ‚’á‰º")]
+    public int AtkDown;
+    [Header("ˆÚ“®’á‰º")]
+    public int SpdDown;
+
+
 }

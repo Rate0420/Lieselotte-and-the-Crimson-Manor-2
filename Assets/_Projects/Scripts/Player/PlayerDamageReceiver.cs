@@ -7,7 +7,7 @@ public class PlayerDamageReceiver : MonoBehaviour
     [SerializeField] PlayerStatusManager playerStatusManager;
     [SerializeField] PlayerParry playerParry;
     [SerializeField] ComboManager comboManager;
-    public float JustGuardTime = 0.3f; // ジャストガードの時間
+    public float JustGuardTime = 0.2f; // ジャストガードの時間
     public float justguardTimer = 0f; // ジャストガードのタイマー
     public bool enableJustGuard = true; // ジャストガード(弾き)を有効にするか。リーゼロッテはfalse、ヴェルミリオンはtrue
 
@@ -24,6 +24,55 @@ public class PlayerDamageReceiver : MonoBehaviour
 
     // チュートリアル用オブジェクト
     [SerializeField] private TutorialManager tutorialManager;
+
+    [Header("連続ガードによる弾き受付時間の減少")]
+    [SerializeField] private float guardInterval = 0.5f;
+    // この時間以内に再度ガードすると連続ガード扱い
+
+    [SerializeField] private float guardReduction = 0.06f;
+    // 1回につき減少する受付時間
+
+    [SerializeField] private float minJustGuardTime = 0.02f;
+    // 最低受付時間
+
+    [SerializeField] private float guardRecoveryTime = 0.5f;
+    // この時間ガードしなければ連続回数をリセット
+
+    private int consecutiveGuardCount = 0;
+    private float lastGuardTime = -999f;
+
+    // 現在のジャストガード受付時間
+    private float CurrentJustGuardTime
+    {
+        get
+        {
+            return Mathf.Max(
+                minJustGuardTime,
+                JustGuardTime - consecutiveGuardCount * guardReduction
+            );
+        }
+    }
+
+    public void OnGuardStart()
+    {
+        float currentTime = Time.time;
+
+        // 前回のガードから一定時間経過していたらリセット
+        if (currentTime - lastGuardTime > guardRecoveryTime)
+        {
+            consecutiveGuardCount = 0;
+        }
+        // 短時間で再度ガードした場合
+        else if (currentTime - lastGuardTime <= guardInterval)
+        {
+            consecutiveGuardCount++;
+        }
+
+        lastGuardTime = currentTime;
+
+        Debug.Log("連続ガード回数：" + consecutiveGuardCount);
+        Debug.Log("現在の弾き受付時間：" + CurrentJustGuardTime);
+    }
 
     private void Update()
     {
@@ -70,14 +119,15 @@ public class PlayerDamageReceiver : MonoBehaviour
                 if (playerManager.GuardFlg)
                 {
                     // PlayerGuard.Guard()の判定(<で弾く)と揃えて、ちょうど足りている場合もガード成立にする
-                    if (playerStatusManager.CurrentVitality >= playerStatusManager.GuardVitalityConsumption)
+                    if (playerStatusManager.CurrentVitality >= playerStatusManager.GuardVitalityConsumption*enemyController.GuardConsumeRate)
                     {
                         if (tutorialManager != null)
                             if (tutorialManager.tutorialNum == 1)
                                 tutorialManager.TutorialCount();
                         // ジャストガードの判定
-                        if (!playerManager.isLiselotte && justguardTimer <= JustGuardTime)
+                        if (!playerManager.isLiselotte && justguardTimer <= CurrentJustGuardTime)
                         {
+                            consecutiveGuardCount = 0;
                             Debug.Log("Just Guard!");
                             // 弾き: 敵の体勢を削り、弾き回数を数える(ヴェルミリオン)
                             if (playerManager.playerDeflect != null) playerManager.playerDeflect.OnDeflect(enemyController);
@@ -106,7 +156,9 @@ public class PlayerDamageReceiver : MonoBehaviour
 
                             return;
                         }
-                        playerStatusManager.StaminaRend(playerStatusManager.GuardVitalityConsumption);
+                        //Debug.Log("基本=" + playerStatusManager.GuardVitalityConsumption + "レート=" + enemyController.GuardConsumeRate);
+                        //Debug.Log("合算" + playerStatusManager.GuardVitalityConsumption * enemyController.GuardConsumeRate);
+                        playerStatusManager.StaminaRend(playerStatusManager.GuardVitalityConsumption*enemyController.GuardConsumeRate);
                         // ガードカウンターの受付開始(リーゼロッテのみ。他キャラはplayerGuardCounterが未設定)
                         if (playerManager.playerGuardCounter != null) playerManager.playerGuardCounter.OnGuardSuccess();
                         Debug.Log(playerStatusManager.CurrentVitality);

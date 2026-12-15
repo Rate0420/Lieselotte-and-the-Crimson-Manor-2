@@ -16,7 +16,7 @@ MonoBehaviour:
   atkiInterval:
   - 0.93
   - 0.53
-  - 1.8
+  - 1.75
   atkTime:
   - 0.13
   - 0.13

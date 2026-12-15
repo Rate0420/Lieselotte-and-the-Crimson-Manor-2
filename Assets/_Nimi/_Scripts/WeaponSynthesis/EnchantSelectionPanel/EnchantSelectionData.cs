@@ -8,7 +8,6 @@ using UnityEngine.UI;
 public class EnchantSelectionData : MonoBehaviour
 {
     [SerializeField] private TMP_Text _enchantmentText;
-
     [SerializeField] private UnityEngine.UI.Image _highlightImage;
     [SerializeField] private UnityEngine.UI.Toggle _selectedToggle;
 
@@ -23,6 +22,7 @@ public class EnchantSelectionData : MonoBehaviour
 
     private void Awake()
     {
+
         if (_selectedToggle != null)
         {
             _selectedToggle.transition = UnityEngine.UI.Selectable.Transition.None;

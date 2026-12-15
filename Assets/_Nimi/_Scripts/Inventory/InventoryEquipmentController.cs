@@ -17,7 +17,7 @@ public class InventoryEquipmentController : MonoBehaviour
     [SerializeField] private TMP_Text _instructionText;
     [SerializeField, Min(0f)] private float _scrollVisibilityMargin = 8f;
 
-    private WeaponInventory _inventory;
+    public WeaponInventory _inventory;
     // カーソルで見ている武器と実際に装備している武器を分け、移動だけでは装備を変更しない。
     private WeaponInstance _focusedWeapon;
     private WeaponInstance _lastEquippedWeapon;
@@ -27,6 +27,15 @@ public class InventoryEquipmentController : MonoBehaviour
     private Coroutine _focusCoroutine;
     private bool _initialized;
     private int _openedFrame;
+
+    public MeneManager menuManager;
+
+    public int localselectint;
+
+    // 今メニューで選んでいるキャラ(ヴェルミリオンならtrue)と、そのキャラの装備
+    private bool IsVermilion => menuManager != null && menuManager.vermilionFlg;
+    private int CurrentEquipmentIndex => _inventory.GetEquipmentIndex(IsVermilion);
+    private WeaponInstance CurrentEquippedWeapon => _inventory.GetEquippedWeapon(IsVermilion);
 
     private void Awake()
     {
@@ -79,7 +88,7 @@ public class InventoryEquipmentController : MonoBehaviour
         _inventory.OnInventoryChanged += RefreshInventory;
         _inventory.OnEquipmentChanged -= RefreshEquipment;
         _inventory.OnEquipmentChanged += RefreshEquipment;
-        _focusedWeapon = _inventory.GetWeapon(_inventory.equipmentIndex);
+        _focusedWeapon = CurrentEquippedWeapon;
         RefreshInventory();
     }
 
@@ -93,7 +102,7 @@ public class InventoryEquipmentController : MonoBehaviour
     private void LateUpdate()
     {
         if (!_initialized || _inventory == null) return;
-        if (_lastEquippedWeapon != _inventory.GetWeapon(_inventory.equipmentIndex)) RefreshEquipment();
+        if (_lastEquippedWeapon != CurrentEquippedWeapon) RefreshEquipment();
         if (_focusCoroutine != null || EventSystem.current == null) return;
         var selected = EventSystem.current.currentSelectedGameObject;
         // 背景クリックなどで選択が外れても、パッドで操作を再開できるように戻す。
@@ -118,13 +127,17 @@ public class InventoryEquipmentController : MonoBehaviour
     private void RefreshInventory()
     {
         int index = FindWeaponIndex(_focusedWeapon);
-        if (index < 0) index = _inventory.equipmentIndex;
+        if (index < 0) index = CurrentEquipmentIndex;
         var weapons = _inventory.GetAllWeapons();
         foreach (var view in _dataList)
             if (view != null) { view.ResetSelection(); view.gameObject.SetActive(false); }
         for (int i = 0; i < weapons.Count; i++)
         {
             var view = GetOrCreateView(i);
+            if (!CheckWeaponType(i))
+                view.Shadow.SetActive(true);
+            else
+                view.Shadow.SetActive(false);
             view.SetUpData(weapons[i].Icon, InventoryEquipmentPreview.GetEnchantmentTexts(weapons[i]));
             view.OnSelectClicked -= EquipWeapon;
             view.OnSelectClicked += EquipWeapon;
@@ -165,12 +178,22 @@ public class InventoryEquipmentController : MonoBehaviour
     /// <summary>A入力またはクリックされた行の武器を装備し、その場で保存する。</summary>
     private void EquipWeapon(InventoryWeponDataView view)
     {
-        var weapon = _inventory.GetWeapon(_dataList.IndexOf(view));
-        if (weapon == null) return;
-        _focusedView = view;
-        _focusedWeapon = weapon;
-        _inventory.TryEquipWeapon(weapon);
-        RefreshEquipment();
+        localselectint = _dataList.IndexOf(view);
+        if (CheckWeaponType(localselectint))
+        {
+
+            var weapon = _inventory.GetWeapon(localselectint);
+            if (weapon == null) return;
+            _focusedView = view;
+            _focusedWeapon = weapon;
+            _inventory.TryEquipWeapon(weapon);
+            RefreshEquipment();
+        }
+        else
+        {
+            Debug.Log("装備できない武器です");
+            //_dataList[_inventory.equipmentIndex].GetComponent<InventoryWeponDataView>()._selectedToggle.isOn = false;
+        }
     }
 
     /// <summary>実際に装備している武器だけに装備マークを付け、比較欄を更新する。</summary>
@@ -178,14 +201,14 @@ public class InventoryEquipmentController : MonoBehaviour
     {
         var weapons = _inventory.GetAllWeapons();
         for (int i = 0; i < weapons.Count; i++)
-            if (i == _inventory.equipmentIndex) _dataList[i].Selection("装備中");
+            if (i == CurrentEquipmentIndex) _dataList[i].Selection("装備中");
             else _dataList[i].ResetSelection();
         ShowComparison();
     }
 
     private void ShowComparison()
     {
-        _lastEquippedWeapon = _inventory.GetWeapon(_inventory.equipmentIndex);
+        _lastEquippedWeapon = CurrentEquippedWeapon;
         _preview.ShowComparison(_focusedWeapon, _lastEquippedWeapon);
     }
 
@@ -220,5 +243,65 @@ public class InventoryEquipmentController : MonoBehaviour
         if (menu == null || _screenRoot == null) return;
         _screenRoot.SetActive(false);
         menu.ShowHome();
+    }
+
+    public bool CheckWeaponType()
+    {
+        // 選択中の武器のタイプと現在のキャラクターのタイプが一致しているならばtrue
+        bool b = false;
+
+        var weapon = _inventory.GetWeapon(localselectint);
+        switch (weapon.WeaponType)
+        {
+            case WeaponType.sword_Shield:
+            case WeaponType.greatsword:
+            case WeaponType.rapier:
+                if (!menuManager.vermilionFlg)
+                    b = true;
+                else
+                    b = false;
+                break;
+            case WeaponType.vermilion1:
+            case WeaponType.vermilionBerserker:
+            case WeaponType.vermilionFighter:
+                if (menuManager.vermilionFlg)
+                    b = true;
+                else
+                    b = false;
+                break;
+
+        }
+
+        return b;
+    }
+
+    bool CheckWeaponType(int num)
+    {
+        // 選択中の武器のタイプと現在のキャラクターのタイプが一致しているならばtrue
+        bool b = false;
+
+        var weapon = _inventory.GetWeapon(num);
+        switch (weapon.WeaponType)
+        {
+            case WeaponType.sword_Shield:
+            case WeaponType.greatsword:
+            case WeaponType.rapier:
+                if (!menuManager.vermilionFlg)
+                    b = true;
+                else
+                    b = false;
+                break;
+            case WeaponType.vermilion1:
+            case WeaponType.vermilionBerserker:
+            case WeaponType.vermilionFighter:
+                if (menuManager.vermilionFlg)
+                    b = true;
+                else
+                    b = false;
+                break;
+
+        }
+
+        return b;
     }
 }

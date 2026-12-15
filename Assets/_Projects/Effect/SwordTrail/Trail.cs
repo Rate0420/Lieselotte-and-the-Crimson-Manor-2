@@ -27,12 +27,22 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.Networking;
 
 namespace Tiny
 {
 	public class Trail : MonoBehaviour
 	{
-		[SerializeField, Tooltip("The material to apply to the trail.")]
+		public Material WeaponMat;
+		[SerializeField] GameObject WeaponMatObj;
+        private void Awake()
+        {
+			Debug.Log("aaaaaaaaaaa");
+            WeaponMat = WeaponMatObj.GetComponent<MeshRenderer>().material;
+            Debug.Log(WeaponMat);
+        }
+
+        [SerializeField, Tooltip("The material to apply to the trail.")]
 		private Material material = null;
 
 		[SerializeField, Tooltip("Define the lifetime of a point in the trail, in seconds.")]

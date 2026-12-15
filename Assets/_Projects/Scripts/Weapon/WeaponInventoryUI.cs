@@ -252,7 +252,7 @@ public class WeaponInventoryUI : MonoBehaviour
         ScrollToSelection();
     }
 
-    // 選択中の武器を装備スロットに入れる（仮置き）
+    // 選択中の武器を装備スロットに入れる
     void equipmentUI()
     {
         equipmentWeaponIcon.texture = selectedWeaponIcon.texture;
@@ -264,7 +264,6 @@ public class WeaponInventoryUI : MonoBehaviour
         inventory.equipmentIndex = equippedIndex;
 
         if (_isFlg) soundPush.WeaponPush();
-        Debug.Log("呼んでるよ");
     }
 
     void ScrollToSelection()

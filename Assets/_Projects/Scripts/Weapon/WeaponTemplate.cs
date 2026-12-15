@@ -38,6 +38,7 @@ public class WeaponTemplate : ScriptableObject
     public float baseParryReceptionTime;      // パリィ受付時間
     public float baseComboGraceTime;          // コンボ猶予時間
     public float baseGuradStaminaLoss;        // ガード時のスタミナ減少量
+    public float baseFatalAttackTime = 0.8f;
 
     [Header("付呪で変わらないステータス")]
     public int MAX_Stamina;               // スタミナの最大値

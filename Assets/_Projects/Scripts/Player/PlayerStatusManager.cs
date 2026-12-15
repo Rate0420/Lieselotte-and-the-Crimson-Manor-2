@@ -1,3 +1,4 @@
+using Tiny;
 using UnityEngine;
 
 public class PlayerStatusManager : MonoBehaviour
@@ -108,6 +109,21 @@ public class PlayerStatusManager : MonoBehaviour
     public float adversityBoost = 1f;
 
     public bool isAdversityActive = false;
+
+    //攻撃力低下設定
+    public float enemyAtkDown = 0f;
+
+    //移動速度低下
+    public float enemyMoveSpeedDown = 0f;
+    public float enemyMoveSpeedDownChance = 1;
+    public float enemyMoveSpeedDownDuration = 10f;
+
+    // 発動確率
+    public float enemyAtkDownChance = 0.3f;
+
+    // 効果時間
+    public float enemyAtkDownDuration = 3f;
+
     // 毒付与
     public float PoisonAttack;
 
@@ -142,8 +158,9 @@ public class PlayerStatusManager : MonoBehaviour
 
     private void Start()
     {
-        weaponInstance = WeaponInventory.Instance.GetWeapon(WeaponInventory.Instance.equipmentIndex);
-        if (weaponInstance == null) weaponInstance = WeaponInventory.Instance.GetWeapon(0);
+        // このキャラ(CharacterNum 0 = リーゼロッテ、1 = ヴェルミリオン)が装備している武器を使う
+        if(playerManager.isLiselotte)weaponInstance = WeaponInventory.Instance.GetEquippedWeapon(false);
+        else weaponInstance = WeaponInventory.Instance.GetEquippedWeapon(true);
 
 
 
@@ -176,6 +193,9 @@ public class PlayerStatusManager : MonoBehaviour
         comboColOffset = weaponInstance.weaponTemplate.CharacterMotionSet.AttackColliderTiming;
         MeleeBox.transform.localScale = weaponInstance.weaponTemplate.CharacterMotionSet.AttackColliderSize;
         MeleeBox.transform.position += weaponInstance.weaponTemplate.CharacterMotionSet.AttackColliderPosition;
+        enemyAtkDown = weaponInstance.EnemyAtkDown;
+        enemyMoveSpeedDown = weaponInstance.EnemySpdDown;
+
 
         // プレイヤーのanimにtemplateのanimatorControllerを入れる
         playerManager.anim.runtimeAnimatorController = weaponInstance.weaponTemplate.CharacterMotionSet.AnimatorController;
@@ -201,6 +221,7 @@ public class PlayerStatusManager : MonoBehaviour
                 if (i == (int)weaponInstance.WeaponType)
                 {
                     WeaponObjects[i].SetActive(true);
+                    playerManager.WeaponMat = WeaponObjects[i].GetComponent<Trail>().WeaponMat;
                 }
                 else
                 {
@@ -252,7 +273,6 @@ public class PlayerStatusManager : MonoBehaviour
         ShootOfsTime = characterData.ShootOfsTime;
         ShootDestroyTime = characterData.ShootDestroyTime;
         BulletSpeed = characterData.BulletSpeed;
-        GB_AttackTime = characterData.GB_AttackTime;
         //comboMotionTimes = characterData.ComboMotionTimes;
         //comboColOffset = characterData.ComboColOffset;
         GBColOffset = characterData.GBColOffset;
@@ -312,7 +332,8 @@ public class PlayerStatusManager : MonoBehaviour
         playerMeleeCombo.animTimes = comboMotionTimes;
         playerMeleeCombo.comboColOffset = comboColOffset;
         playerMeleeCombo.comboHitData = weaponInstance.weaponTemplate.comboHitData;
-        player_GB_Attack.GB_AttackTime = GB_AttackTime;
+        GB_AttackTime = weaponInstance.weaponTemplate.baseFatalAttackTime;
+        Debug.Log(player_GB_Attack.GB_AttackTime);
         player_GB_Attack.GBColOffset = GBColOffset;
 
         // PlayerManagerのComboAnimsの設定
@@ -407,6 +428,7 @@ public class PlayerStatusManager : MonoBehaviour
 
     public void StaminaRend(float num)
     {
+        //Debug.Log(num);
         // バトルUIを管理するスクリプトに引数(スタミナ消費量or回復量)を渡す。
         stamina.ConsumeStamina(num);
         // 引数をStaminaに対して計算する
@@ -432,10 +454,10 @@ public class PlayerStatusManager : MonoBehaviour
         if (hpBar == null)
             return;
 
-        Debug.Log(
-            $"[逆境チェック] 現在HP：{hpBar.nowHp} / 最大HP：{hpBar.maxHp} " +
-            $"倍率：{adversityBoost}"
-        );
+        //Debug.Log(
+        //    $"[逆境チェック] 現在HP：{hpBar.nowHp} / 最大HP：{hpBar.maxHp} " +
+        //    $"倍率：{adversityBoost}"
+        //);
 
         if (hpBar.maxHp <= 0)
             return;
@@ -462,4 +484,43 @@ public class PlayerStatusManager : MonoBehaviour
         float rate = isAdversityActive ? adversityBoost : 1f;
         return Mathf.FloorToInt(baseDamage * rate);
     }
+
+    public void TryApplyEnemyAttackDown(EnemyController enemy)
+    {
+        if (enemy == null || enemyAtkDown <= 0f)
+            return;
+
+        // 30%の確率で発動
+        if (Random.value > enemyAtkDownChance)
+            return;
+
+
+
+        enemy.ApplyTemporaryAttackDown(
+            enemyAtkDown,
+            enemyAtkDownDuration
+        );
+
+        Debug.Log("[敵攻撃低下発動] 3秒間、敵の攻撃力が低下！");
+    }
+    public void TryApplyEnemyMoveSpeedDown(EnemyController enemy)
+    {
+        if (enemy == null) return;
+        if (enemyMoveSpeedDown <= 0f) return;
+        float value = Random.value;
+        if (value >= enemyMoveSpeedDownChance) return;
+
+        enemy.ApplyTemporaryMoveSpeedDown(
+            enemyMoveSpeedDown,
+            enemyMoveSpeedDownDuration
+        );
+
+        Debug.Log(
+            $"<color=cyan>[敵移動速度低下発動]</color> " +
+            $"低下率：{enemyMoveSpeedDown:P0} / " +
+            $"効果時間：{enemyMoveSpeedDownDuration}秒"
+        );
+    }
+
+
 }

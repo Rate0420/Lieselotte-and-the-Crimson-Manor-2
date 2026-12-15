@@ -22,35 +22,41 @@ public class SwitchingStage : MonoBehaviour
     [SerializeField] private float loadTime;    // 待機時間
 
     [SerializeField] private SoundPush soundPush;
+    public MeneManager meneManager;
 
     /// <summary>
     /// ボタンから番号を受け取る
     /// </summary>
     public void StageChange(int stageNo)
     {
+        if (meneManager.vermilionFlg)
+        {
+            stageNo += 5;
+        }
         if (stageNo < 0 || stageNo >= stageSceneNames.Length)
         {
             Debug.LogError("ステージ番号が不正です: " + stageNo);
             return;
         }
 
+
         ScoreData.instance.stageNoData = stageNo;
         soundPush.DecisionPush();
         introductionText.text = introduction[stageNo];
         enemyNameText.text = enemyName[stageNo];
 
-        // そのステージがクリアされていれば普通のシーンに、されていなければストーリー用のシーンに遷移する
-        if (PlayerPrefs.GetInt("HigeScore" + stageNo) != 0)
-        {
+        //// そのステージがクリアされていれば普通のシーンに、されていなければストーリー用のシーンに遷移する
+        //if (PlayerPrefs.GetInt("HigeScore" + stageNo) != 0)
+        //{
             StartCoroutine(Fade(stageSceneNames[stageNo]));
-        }
-        else
-        {
-            Debug.Log(PlayerPrefs.GetInt("HigeScore" + stageNo));
-            // dontdestroyStoryのインスタンスにストーリー用のシーン名を渡す
-            DontDestroyStory.instance.story = storyStageSceneNames[stageNo];
-            StartCoroutine(Fade("StoryScene_SakaguchiTest"));
-        }
+        //}
+        //else
+        //{
+        //    Debug.Log(PlayerPrefs.GetInt("HigeScore" + stageNo));
+        //    // dontdestroyStoryのインスタンスにストーリー用のシーン名を渡す
+        //    DontDestroyStory.instance.story = storyStageSceneNames[stageNo];
+        //    StartCoroutine(Fade("StoryScene_SakaguchiTest"));
+        //}
     }
 
     // 暗転開始

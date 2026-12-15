@@ -30,6 +30,7 @@ public class EnchantmentDataBase
         //重複なしスキル
         毒付与,
 
+
         //固有スキル
 
         //ダメージ
@@ -39,6 +40,8 @@ public class EnchantmentDataBase
         //強化
         パリィ強化,
         ジャスガ強化,
+        敵攻撃低下,
+        移動低下,
         なし
     }
 

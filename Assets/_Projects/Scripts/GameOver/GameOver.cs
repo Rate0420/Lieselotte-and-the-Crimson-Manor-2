@@ -18,8 +18,8 @@ public class GameOver : MonoBehaviour
     [SerializeField] GameObject ReturnToBaseButton;
     [SerializeField] GameObject ReturnToTitleButton;
     [SerializeField] int selectedButtonIndex = 0; // 0: Retry, 1: Return to Base, 2: Return to Title
-    bool isGameOver = false;
-    bool isChoosed = false;
+    [SerializeField] bool isGameOver = false;
+    [SerializeField] bool isChoosed = false;
     Color defaultColor;
 
     [SerializeField] float moveInterval = 0.2f;

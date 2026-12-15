@@ -32,6 +32,7 @@ public class EnchantmentData : ScriptableObject
 
 public enum AffectedStat
 {
+
     HP,
     StaminaRecoveryRate,
     AttackPower,
@@ -45,9 +46,12 @@ public enum AffectedStat
     GuardStaminaCost,
     AdversityBoost,
     poison,
+
     //ŒÅ—LƒXƒLƒ‹
     ParryDamage,
-    JGDamage,
+    JGDamage, // ‰¼
     ParryAtkUp,
-    JGAtkUP
+    JGAtkUP, // ‰¼
+    AtkDown,
+    SpdDown
 }

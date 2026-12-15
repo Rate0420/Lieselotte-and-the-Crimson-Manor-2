@@ -18,13 +18,16 @@ public class InventoryWeponDataView : MonoBehaviour
     [SerializeField] private GameObject _selectedPlane;
     [SerializeField] private UnityEngine.UI.Image _highlightImage;
     [SerializeField] private TMP_Text _selectedText;
-    [SerializeField] private UnityEngine.UI.Toggle _selectedToggle;
+   public UnityEngine.UI.Toggle _selectedToggle;
+
 
     public UnityEngine.UI.Selectable Selectable => _selectedToggle;
 
     public event Action<InventoryWeponDataView> OnSelectClicked;
     // プログラムによる表示変更中は、Toggleの通知をユーザー入力として処理しない。
     private bool _isUpdatingToggle;
+
+    public GameObject Shadow;
 
     private void Awake()
     {
@@ -48,6 +51,8 @@ public class InventoryWeponDataView : MonoBehaviour
         }
 
         if (_highlightImage != null) _highlightImage.raycastTarget = false;
+
+
     }
 
     private void LateUpdate()
@@ -155,8 +160,8 @@ public class InventoryWeponDataView : MonoBehaviour
     /// <summary>表示更新でToggleを変更しても、ユーザーの再選択として通知されないようにする。</summary>
     private void SetToggleWithoutEvent(bool value)
     {
+        
         if (_selectedToggle == null) return;
-
         _isUpdatingToggle = true;
         _selectedToggle.isOn = value;
         _isUpdatingToggle = false;
