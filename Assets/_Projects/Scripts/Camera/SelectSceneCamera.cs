@@ -48,15 +48,21 @@ public class SelectSceneCamera : MonoBehaviour
 
     public void SetLiselotte()
     {
-        meneManager.vermilionFlg = false;
-        targetPoint = LiselotteCameraPoint;
-        WeaponInventory.Instance.V_Flg = false;
+        if (meneManager._panelFlg)
+        {
+            meneManager.vermilionFlg = false;
+            targetPoint = LiselotteCameraPoint;
+            WeaponInventory.Instance.V_Flg = false;
+        }
     }
 
     public void SetVermilion()
     {
-        meneManager.vermilionFlg = true;
-        targetPoint = VermilionCameraPoint;
-        WeaponInventory.Instance.V_Flg = true;
+        if (meneManager._panelFlg)
+        {
+            meneManager.vermilionFlg = true;
+            targetPoint = VermilionCameraPoint;
+            WeaponInventory.Instance.V_Flg = true;
+        }
     }
 }
