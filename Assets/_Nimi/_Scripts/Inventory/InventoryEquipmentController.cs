@@ -23,6 +23,7 @@ public class InventoryEquipmentController : MonoBehaviour
     private WeaponInstance _lastEquippedWeapon;
     private InventoryWeponDataView _focusedView;
     private WeaponListScrollHelper _scroll;
+    private readonly WeaponListOptions _listOptions = new();
     private InputAction _backAction;
     private Coroutine _focusCoroutine;
     private bool _initialized;
@@ -34,7 +35,6 @@ public class InventoryEquipmentController : MonoBehaviour
 
     // 今メニューで選んでいるキャラ(ヴェルミリオンならtrue)と、そのキャラの装備
     private bool IsVermilion => menuManager != null && menuManager.vermilionFlg;
-    private int CurrentEquipmentIndex => _inventory.GetEquipmentIndex(IsVermilion);
     private WeaponInstance CurrentEquippedWeapon => _inventory.GetEquippedWeapon(IsVermilion);
 
     private void Awake()
@@ -94,8 +94,9 @@ public class InventoryEquipmentController : MonoBehaviour
 
     private void Update()
     {
-        // 画面を開いたフレームの入力を「戻る」として扱わない。
-        if (_initialized && Time.frameCount != _openedFrame && _backAction.WasPerformedThisFrame()) Back();
+        if (!_initialized || _inventory == null || Time.frameCount == _openedFrame) return;
+        if (_backAction.WasPerformedThisFrame()) Back();
+        else if (_listOptions.ReadInput()) RefreshInventory();
     }
 
     // UIのカーソル移動後に比較欄を追従させ、選択行が見える位置までスクロールする。
@@ -108,7 +109,7 @@ public class InventoryEquipmentController : MonoBehaviour
         // 背景クリックなどで選択が外れても、パッドで操作を再開できるように戻す。
         if (selected == null)
         {
-            FocusAfterFrame(FindWeaponIndex(_focusedWeapon));
+            FocusAfterFrame(_listOptions.IndexOf(_focusedWeapon));
             return;
         }
         if (!selected.transform.IsChildOf(_printed)) return;
@@ -117,7 +118,7 @@ public class InventoryEquipmentController : MonoBehaviour
         if (_focusedView != view)
         {
             _focusedView = view;
-            _focusedWeapon = _inventory.GetWeapon(_dataList.IndexOf(view));
+            _focusedWeapon = _listOptions.GetWeapon(_dataList.IndexOf(view));
             ShowComparison();
         }
         _scroll.EnsureVisible(view);
@@ -126,43 +127,34 @@ public class InventoryEquipmentController : MonoBehaviour
     /// <summary>行を再利用して一覧を組み直し、更新前に見ていた武器へカーソルを戻す。</summary>
     private void RefreshInventory()
     {
-        int index = FindWeaponIndex(_focusedWeapon);
-        if (index < 0) index = CurrentEquipmentIndex;
         var weapons = _inventory.GetAllWeapons();
+        _listOptions.Rebuild(weapons);
+        int index = _listOptions.IndexOf(_focusedWeapon);
+        if (index < 0) index = _listOptions.IndexOf(CurrentEquippedWeapon);
+        if (index < 0) index = 0;
         foreach (var view in _dataList)
             if (view != null) { view.ResetSelection(); view.gameObject.SetActive(false); }
-        for (int i = 0; i < weapons.Count; i++)
+        for (int i = 0; i < _listOptions.Count; i++)
         {
+            var weapon = _listOptions.GetWeapon(i);
             var view = GetOrCreateView(i);
-            if (!CheckWeaponType(i))
-                view.Shadow.SetActive(true);
-            else
-                view.Shadow.SetActive(false);
-            view.SetUpData(weapons[i].Icon, InventoryEquipmentPreview.GetEnchantmentTexts(weapons[i]));
+            view.Shadow.SetActive(!CanEquip(weapon));
+            view.SetUpData(weapon.Icon, InventoryEquipmentPreview.GetEnchantmentTexts(weapon));
             view.OnSelectClicked -= EquipWeapon;
             view.OnSelectClicked += EquipWeapon;
             view.gameObject.SetActive(true);
-            // 左右の比較欄へ飛ばないよう、一覧の上下だけを移動先に指定する。
-            view.Selectable.navigation = new UnityEngine.UI.Navigation
-            {
-                mode = UnityEngine.UI.Navigation.Mode.Explicit,
-                selectOnUp = i > 0 ? _dataList[i - 1].Selectable : null
-            };
-            if (i > 0)
-            {
-                var navigation = _dataList[i - 1].Selectable.navigation;
-                navigation.selectOnDown = view.Selectable;
-                _dataList[i - 1].Selectable.navigation = navigation;
-            }
         }
+        InventoryListNavigation.Apply(_dataList, _listOptions.Count);
         _focusedView = null;
-        _focusedWeapon = weapons.Count > 0 ? _inventory.GetWeapon(Mathf.Clamp(index, 0, weapons.Count - 1)) : null;
+        _focusedWeapon = _listOptions.GetWeapon(index);
         RefreshEquipment();
         _scroll.UpdatePadding(_dataList);
         if (_instructionText != null)
-            _instructionText.text = weapons.Count == 0 ? "所持武器がありません <color=red>B</color>=戻る"
-                : "スティック/十字キー=移動 <color=green>A</color>=装備する <color=red>B</color>=戻る";
-        FocusAfterFrame(FindWeaponIndex(_focusedWeapon));
+        {
+            string action = weapons.Count == 0 ? "所持武器なし" : _listOptions.Count == 0 ? "該当する武器なし" : "<color=green>A</color>=装備";
+            _instructionText.text = $"{action}　<color=red>B</color>=戻る　<size=80%>{_listOptions.GetControlsText()}</size>";
+        }
+        FocusAfterFrame(index);
     }
 
     /// <summary>既存の行を再利用し、所持数に対して足りない分だけ行を生成する。</summary>
@@ -178,30 +170,23 @@ public class InventoryEquipmentController : MonoBehaviour
     /// <summary>A入力またはクリックされた行の武器を装備し、その場で保存する。</summary>
     private void EquipWeapon(InventoryWeponDataView view)
     {
-        localselectint = _dataList.IndexOf(view);
-        if (CheckWeaponType(localselectint))
+        var weapon = _listOptions.GetWeapon(_dataList.IndexOf(view));
+        localselectint = FindInventoryIndex(weapon);
+        if (CanEquip(weapon))
         {
-
-            var weapon = _inventory.GetWeapon(localselectint);
-            if (weapon == null) return;
             _focusedView = view;
             _focusedWeapon = weapon;
             _inventory.TryEquipWeapon(weapon);
-            RefreshEquipment();
         }
-        else
-        {
-            Debug.Log("装備できない武器です");
-            //_dataList[_inventory.equipmentIndex].GetComponent<InventoryWeponDataView>()._selectedToggle.isOn = false;
-        }
+        RefreshEquipment();
     }
 
     /// <summary>実際に装備している武器だけに装備マークを付け、比較欄を更新する。</summary>
     private void RefreshEquipment()
     {
-        var weapons = _inventory.GetAllWeapons();
-        for (int i = 0; i < weapons.Count; i++)
-            if (i == CurrentEquipmentIndex) _dataList[i].Selection("装備中");
+        var equipped = CurrentEquippedWeapon;
+        for (int i = 0; i < _listOptions.Count; i++)
+            if (_listOptions.GetWeapon(i) == equipped) _dataList[i].Selection("装備中");
             else _dataList[i].ResetSelection();
         ShowComparison();
     }
@@ -213,7 +198,7 @@ public class InventoryEquipmentController : MonoBehaviour
     }
 
     /// <summary>同じ種類の武器を区別するため、武器の実体を使って所持位置を探す。</summary>
-    private int FindWeaponIndex(WeaponInstance weapon)
+    private int FindInventoryIndex(WeaponInstance weapon)
     {
         var weapons = _inventory.GetAllWeapons();
         for (int i = 0; i < weapons.Count; i++) if (weapons[i] == weapon) return i;
@@ -224,14 +209,14 @@ public class InventoryEquipmentController : MonoBehaviour
     {
         if (_focusCoroutine != null) StopCoroutine(_focusCoroutine);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-        _focusCoroutine = index >= 0 && index < _inventory.GetAllWeapons().Count ? StartCoroutine(SelectAfterFrame(index)) : null;
+        _focusCoroutine = index >= 0 && index < _listOptions.Count ? StartCoroutine(SelectAfterFrame(index)) : null;
     }
 
     // 行の有効化とUI更新を1フレーム待ってからカーソルを設定する。
     private IEnumerator SelectAfterFrame(int index)
     {
         yield return null;
-        if (EventSystem.current != null && index < _inventory.GetAllWeapons().Count)
+        if (EventSystem.current != null && index < _listOptions.Count)
             EventSystem.current.SetSelectedGameObject(_dataList[index].Selectable.gameObject);
         _focusCoroutine = null;
     }
@@ -245,63 +230,7 @@ public class InventoryEquipmentController : MonoBehaviour
         menu.ShowHome();
     }
 
-    public bool CheckWeaponType()
-    {
-        // 選択中の武器のタイプと現在のキャラクターのタイプが一致しているならばtrue
-        bool b = false;
+    public bool CheckWeaponType() => CanEquip(_inventory?.GetWeapon(localselectint));
 
-        var weapon = _inventory.GetWeapon(localselectint);
-        switch (weapon.WeaponType)
-        {
-            case WeaponType.sword_Shield:
-            case WeaponType.greatsword:
-            case WeaponType.rapier:
-                if (!menuManager.vermilionFlg)
-                    b = true;
-                else
-                    b = false;
-                break;
-            case WeaponType.vermilion1:
-            case WeaponType.vermilionBerserker:
-            case WeaponType.vermilionFighter:
-                if (menuManager.vermilionFlg)
-                    b = true;
-                else
-                    b = false;
-                break;
-
-        }
-
-        return b;
-    }
-
-    bool CheckWeaponType(int num)
-    {
-        // 選択中の武器のタイプと現在のキャラクターのタイプが一致しているならばtrue
-        bool b = false;
-
-        var weapon = _inventory.GetWeapon(num);
-        switch (weapon.WeaponType)
-        {
-            case WeaponType.sword_Shield:
-            case WeaponType.greatsword:
-            case WeaponType.rapier:
-                if (!menuManager.vermilionFlg)
-                    b = true;
-                else
-                    b = false;
-                break;
-            case WeaponType.vermilion1:
-            case WeaponType.vermilionBerserker:
-            case WeaponType.vermilionFighter:
-                if (menuManager.vermilionFlg)
-                    b = true;
-                else
-                    b = false;
-                break;
-
-        }
-
-        return b;
-    }
+    private bool CanEquip(WeaponInstance weapon) => weapon != null && weapon.IsLiselotte() != IsVermilion;
 }

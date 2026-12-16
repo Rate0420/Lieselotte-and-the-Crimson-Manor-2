@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 
 public sealed class SelectSceneInputModule : InputSystemUIInputModule
@@ -8,14 +9,20 @@ public sealed class SelectSceneInputModule : InputSystemUIInputModule
     public override void Process()
     {
         bool sendNavigationEvents = eventSystem.sendNavigationEvents;
-        if (_konamiReward == null || !_konamiReward.isActiveAndEnabled ||
-            !_konamiReward.ConsumeNavigation(eventSystem))
+        bool consumed = _konamiReward != null && _konamiReward.isActiveAndEnabled &&
+            _konamiReward.ConsumeNavigation(eventSystem);
+        if (!consumed && Gamepad.current?.buttonEast.wasPressedThisFrame == true)
+        {
+            var menu = FindFirstObjectByType<MeneManager>();
+            consumed = menu != null && menu.TryReturnFromStageSelect();
+        }
+        if (!consumed)
         {
             base.Process();
             return;
         }
 
-        // コマンドの A を Submit として送らず、ポインター入力は通常どおり処理する。
+        // コマンドや画面切り替えで使った入力を、新しい画面へ送らない。
         eventSystem.sendNavigationEvents = false;
         try
         {

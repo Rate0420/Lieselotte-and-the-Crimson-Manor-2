@@ -162,11 +162,11 @@ public class WeaponInstance
             switch (slot.enchantName)
             {
                 case EnchantmentDataBase.EnchantmentName.HP増加:
-                    HP += (int)value;
+                    HP = AddIntegerBonus(HP, value);
                     break;
 
                 case EnchantmentDataBase.EnchantmentName.攻撃力増加:
-                    attackPower += (int)value;
+                    attackPower = AddIntegerBonus(attackPower, value);
                     break;
 
                 case EnchantmentDataBase.EnchantmentName.スタミナ回復上昇:
@@ -244,6 +244,11 @@ public class WeaponInstance
         }
 
     }
+    private static int AddIntegerBonus(int stat, float bonus)
+    {
+        return (int)Math.Clamp(stat + Math.Truncate(bonus), int.MinValue, int.MaxValue);
+    }
+
     /// <summary>
     /// 付呪スロットを付いている数分セットする関数
     /// </summary>
@@ -266,13 +271,26 @@ public class WeaponInstance
 [Serializable]
 public class EnchantmentSlot
 {
+    public const int MaxNormalLevel = 11;
+
     public EnchantmentDataBase.EnchantmentName enchantName;
-    [Range(1, 11)] public int enchantLevel; // 0 = Lv1
+    [Range(1, MaxNormalLevel)] public int enchantLevel;
 
     public EnchantmentSlot(EnchantmentDataBase.EnchantmentName name, int level)
+        : this(name, level, MaxNormalLevel)
+    {
+    }
+
+    private EnchantmentSlot(EnchantmentDataBase.EnchantmentName name, int level, int maxLevel)
     {
         enchantName = name;
-        enchantLevel = Mathf.Clamp(level, 1, 11);
+        enchantLevel = Mathf.Clamp(level, 1, maxLevel);
+    }
+
+    /// <summary>デバッグ追加・コマンド報酬・保存済み武器の復元用に、通常の上限を超えたレベルを保持する。</summary>
+    public static EnchantmentSlot CreateWithExtendedLevel(EnchantmentDataBase.EnchantmentName name, int level)
+    {
+        return new EnchantmentSlot(name, level, int.MaxValue);
     }
 
     /// <summary>
@@ -294,27 +312,14 @@ public class EnchantmentSlot
             return 0;
         }
 
-        // 付呪データを名前で検索
-        var data = enchantmentDB.EnchantmentData
-            .Find(d => d.Name == enchantName);
+        var efficacy = enchantmentDB.EnchantmentData.Find(data => data != null && data.Name == enchantName)?.Efficacy;
+        if (efficacy == null || efficacy.Length == 0 || enchantLevel < 0) return 0f;
 
-        if (data == null || data.Efficacy == null)
-            return 0;
+        int last = efficacy.Length - 1;
+        if (enchantLevel <= last) return efficacy[enchantLevel];
+        if (last == 0 || enchantLevel <= MaxNormalLevel) return 0f;
 
-        if (enchantLevel >= data.Efficacy.Length)
-            return 0;
-
-        //return enchantLevel;
-        //こうか？
-
-//        Debug.Log(
-//    $"DB={enchantmentDB.name}, " +
-//    $"付呪={data.Name}, " +
-//    $"Lv={enchantLevel}, " +
-//    $"Element1={data.Efficacy[1]}, " +
-//    $"取得値={data.Efficacy[enchantLevel]}"
-//);
-
-        return data.Efficacy[enchantLevel];
+        // 効果表の上限を超えた分は、最後のレベル間の増分を使う。
+        return efficacy[last] + (enchantLevel - last) * (efficacy[last] - efficacy[last - 1]);
     }
 }

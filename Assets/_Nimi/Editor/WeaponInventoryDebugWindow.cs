@@ -144,8 +144,8 @@ namespace Nimi.Editor
             if (_inventory != null)
             {
                 // セーブの読込先に登録されている武器だけを候補にする。
-                foreach (var weapon in new[] { _inventory.sword_ShieldTemplate, _inventory.greatswordTemplate, _inventory.rapierTemplate })
-                    if (weapon != null && !_weapons.Contains(weapon)) _weapons.Add(weapon);
+                foreach (var weapon in _inventory.GetRegisteredWeaponTemplates())
+                    if (!_weapons.Contains(weapon)) _weapons.Add(weapon);
             }
             else
             {
@@ -181,7 +181,7 @@ namespace Nimi.Editor
             _levels[index] = Mathf.Max(1, _levels[index]);
             _levelFields[index].SetValueWithoutNotify(_levels[index]);
             _levelFields[index].SetEnabled(_enchantmentNames[index] != EnchantmentName.なし);
-            _levelFields[index].tooltip = $"1以上を指定できます。効果データはLv{max}まであり、それ以降は最後のレベル間の増加量で効果を延長します。";
+            _levelFields[index].tooltip = $"1以上を指定できます。効果データはLv{max}までです。表にないLv{EnchantmentSlot.MaxNormalLevel + 1}以上は、最後のレベル間の増加量で効果を延長します。";
         }
 
         /// <summary>再生中だけ追加を許可し、所持数と高レベル付呪の効果計算について案内する。</summary>
@@ -195,7 +195,8 @@ namespace Nimi.Editor
                 : _inventory == null ? "WeaponInventory があるシーンを再生してください。"
                 : $"所持武器: {_inventory.GetAllWeapons().Count} 本。追加した武器は保存され、所持一覧にも反映されます。";
             for (int i = 0; i < 3; i++)
-                if (_enchantmentNames[i] != EnchantmentName.なし && _levels[i] > GetMaxLevel(_database, _enchantmentNames[i]))
+                if (_enchantmentNames[i] != EnchantmentName.なし && _levels[i] > EnchantmentSlot.MaxNormalLevel &&
+                    _levels[i] > GetMaxLevel(_database, _enchantmentNames[i]))
                 {
                     _contextHelp.text += "\n効果データの上限を超える付呪は、最後のレベル間の増加量で効果を延長します。";
                     break;
@@ -244,7 +245,7 @@ namespace Nimi.Editor
                 if (names[i] == EnchantmentName.なし) continue;
                 int max = GetMaxLevel(database, names[i]);
                 if (max == 0) throw new InvalidOperationException($"{names[i]}の付呪データがありません。");
-                slots.Add(new EnchantmentSlot(names[i], Mathf.Max(1, levels[i])));
+                slots.Add(EnchantmentSlot.CreateWithExtendedLevel(names[i], levels[i]));
             }
             var weapon = new WeaponInstance(template, database);
             // 文字列だけでなくHPや移動速度などの実際の数値も、ここで付呪から再計算する。

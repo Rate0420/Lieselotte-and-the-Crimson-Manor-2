@@ -28,6 +28,7 @@ public class InventoryWeponSelectView : MonoBehaviour
     private WeaponInventory _inventory;
     // 選択した順番を保持する。先頭が完成武器のベース、末尾がBで解除する素材になる。
     private readonly List<WeaponInstance> _selectedWeapons = new();
+    private readonly WeaponListOptions _listOptions = new();
     private WeaponListScrollHelper _scroll;
     private InputAction _backAction;
     private InputAction _synthesisAction;
@@ -127,9 +128,10 @@ public class InventoryWeponSelectView : MonoBehaviour
     private void Update()
     {
         // Menuから画面を開いた入力が、そのまま合成や戻る操作として使われるのを防ぐ。
-        if (!_initialized || Time.frameCount == _openedFrame) return;
+        if (!_initialized || _inventory == null || Time.frameCount == _openedFrame) return;
         if (_backAction.WasPerformedThisFrame()) Back();
         else if (_resultView != null && _resultView.IsOpen) return;
+        else if (!_selectingEnchantments && _listOptions.ReadInput()) RefreshWeaponList();
         else if (_synthesisAction.WasPerformedThisFrame()) TrySynthesize();
         else if (_selectingEnchantments && _previousEnchantPageAction.WasPerformedThisFrame()) _enchantSelectionPanel.ChangePage(-1);
         else if (_selectingEnchantments && _nextEnchantPageAction.WasPerformedThisFrame()) _enchantSelectionPanel.ChangePage(1);
@@ -187,22 +189,35 @@ public class InventoryWeponSelectView : MonoBehaviour
     /// <summary>最新の所持武器を行に割り当て、余った行を隠してスクロール余白を調整する。</summary>
     private void InitializeWeaponList()
     {
-        var weapons = _inventory.GetAllWeapons();
+        _listOptions.Rebuild(_inventory.GetAllWeapons());
         foreach (var view in _dataList)
         {
             if (view == null) continue;
             view.ResetSelection();
             view.gameObject.SetActive(false);
         }
-        for (int i = 0; i < weapons.Count; i++)
+        for (int i = 0; i < _listOptions.Count; i++)
         {
+            var weapon = _listOptions.GetWeapon(i);
             var view = GetOrCreateDataView(i);
-            view.SetUpData(weapons[i].Icon, CreateEnchantmentTexts(weapons[i].enchantmentSlots));
+            view.SetUpData(weapon.Icon, CreateEnchantmentTexts(weapon.enchantmentSlots));
             view.OnSelectClicked -= OnWeaponClicked;
             view.OnSelectClicked += OnWeaponClicked;
             view.gameObject.SetActive(true);
         }
+        InventoryListNavigation.Apply(_dataList, _listOptions.Count);
         _scroll.UpdatePadding(_dataList);
+    }
+
+    private void RefreshWeaponList()
+    {
+        var selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+        var view = selected != null ? selected.GetComponentInParent<InventoryWeponDataView>() : null;
+        var focusedWeapon = view != null ? _listOptions.GetWeapon(_dataList.IndexOf(view)) : null;
+        InitializeWeaponList();
+        RefreshSelection();
+        SetSelectionStage(false);
+        FocusWeapon(focusedWeapon);
     }
 
     /// <summary>既存の表示行を再利用し、足りない分だけプレハブから追加する。</summary>
@@ -231,9 +246,9 @@ public class InventoryWeponSelectView : MonoBehaviour
     /// <summary>A入力で素材を選択・解除し、2本揃ったら自動的に付呪選択へ進む。</summary>
     private void SelectWeapon(int index)
     {
-        var weapons = _inventory.GetAllWeapons();
-        if ((_resultView != null && _resultView.IsOpen) || _selectingEnchantments || index < 0 || index >= weapons.Count) return;
-        var weapon = weapons[index];
+        if ((_resultView != null && _resultView.IsOpen) || _selectingEnchantments) return;
+        var weapon = _listOptions.GetWeapon(index);
+        if (weapon == null) return;
         if (_selectedWeapons.Contains(weapon)) _selectedWeapons.Remove(weapon);
         else if (_selectedWeapons.Count < MaxSelectCount) _selectedWeapons.Add(weapon);
         RefreshSelection();
@@ -244,6 +259,7 @@ public class InventoryWeponSelectView : MonoBehaviour
             SetSelectionStage(true);
             FocusAfterFrame(_enchantSelectionPanel.FirstSelectable);
         }
+        else UpdateInstructions();
     }
 
     /// <summary>選択した武器2本から、小さい値同士の合算と上限処理を行った付呪候補を作成する。</summary>
@@ -257,10 +273,9 @@ public class InventoryWeponSelectView : MonoBehaviour
     /// <summary>素材を選んだ順番に「素材1」「素材2」の表示を付け直す。</summary>
     private void RefreshSelection()
     {
-        var weapons = _inventory.GetAllWeapons();
-        for (int i = 0; i < weapons.Count; i++)
+        for (int i = 0; i < _listOptions.Count; i++)
         {
-            int selectionIndex = _selectedWeapons.IndexOf(weapons[i]);
+            int selectionIndex = _selectedWeapons.IndexOf(_listOptions.GetWeapon(i));
             if (selectionIndex < 0) _dataList[i].ResetSelection();
             else _dataList[i].Selection(selectionIndex + 1);
         }
@@ -280,39 +295,44 @@ public class InventoryWeponSelectView : MonoBehaviour
     {
         _selectingEnchantments = enchantments;
         _enchantSelectionPanel.SetInteraction(enchantments);
-        int count = _inventory.GetAllWeapons().Count;
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < _listOptions.Count; i++)
         {
             var selectable = GetWeaponSelectable(i);
             if (selectable == null) continue;
             selectable.interactable = !enchantments;
-            selectable.navigation = new UnityEngine.UI.Navigation
-            {
-                mode = UnityEngine.UI.Navigation.Mode.Explicit,
-                selectOnUp = GetWeaponSelectable(i - 1),
-                selectOnDown = GetWeaponSelectable(i + 1)
-            };
         }
-        if (_instructionText != null)
-            _instructionText.text = enchantments
-                ? "<color=green>A</color>=付呪の選択・解除 <color=red>B</color>=戻る <color=#808080>Start</color>=合成（0～3個）"
-                : count < 2 ? "合成には武器が2つ必要です <color=red>B</color>=戻る"
-                : "武器を2つ選択 <color=green>A</color>=選択・解除 <color=red>B</color>=戻る";
-        if (_instructionText != null && enchantments && _enchantSelectionPanel.PageCount > 1)
-            _instructionText.text = "LB/RB=ページ切替 " + _instructionText.text;
+        UpdateInstructions();
+    }
+
+    private void UpdateInstructions()
+    {
+        if (_instructionText == null) return;
+        if (_selectingEnchantments)
+        {
+            _instructionText.text = "<color=green>A</color>=付呪の選択・解除 <color=red>B</color>=戻る <color=#808080>Start</color>=合成（0～3個）";
+            if (_enchantSelectionPanel.PageCount > 1) _instructionText.text = "LB/RB=ページ切替 " + _instructionText.text;
+            return;
+        }
+        string action = _inventory.GetAllWeapons().Count < 2 ? "合成には武器が2本必要" : _listOptions.Count == 0 ? "該当する武器なし"
+            : $"<color=green>A</color>=素材選択 ({_selectedWeapons.Count}/{MaxSelectCount})";
+        _instructionText.text = $"{action}　<color=red>B</color>=戻る　<size=80%>{_listOptions.GetControlsText()}</size>";
     }
 
     private UnityEngine.UI.Selectable GetWeaponSelectable(int index)
     {
-        return index >= 0 && index < _inventory.GetAllWeapons().Count && index < _dataList.Count
-            ? _dataList[index].Selectable : null;
+        return index >= 0 && index < _listOptions.Count ? _dataList[index].Selectable : null;
+    }
+
+    private void FocusWeapon(WeaponInstance weapon)
+    {
+        FocusAfterFrame(GetWeaponSelectable(Mathf.Max(0, _listOptions.IndexOf(weapon))));
     }
 
     private void FocusAfterFrame(UnityEngine.UI.Selectable target)
     {
         if (_focusCoroutine != null) StopCoroutine(_focusCoroutine);
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
-        _focusCoroutine = StartCoroutine(SelectAfterFrame(target));
+        _focusCoroutine = target != null ? StartCoroutine(SelectAfterFrame(target)) : null;
     }
 
     private IEnumerator SelectAfterFrame(UnityEngine.UI.Selectable target)
@@ -337,9 +357,7 @@ public class InventoryWeponSelectView : MonoBehaviour
         {
             if (_enchantSelectionPanel.UndoLastSelection()) return;
             SetSelectionStage(false);
-            int index = _selectedWeapons.Count > 0
-                ? FindWeaponIndex(_selectedWeapons[_selectedWeapons.Count - 1]) : 0;
-            FocusAfterFrame(GetWeaponSelectable(index));
+            FocusWeapon(_selectedWeapons.Count > 0 ? _selectedWeapons[_selectedWeapons.Count - 1] : null);
             return;
         }
         if (_selectedWeapons.Count > 0)
@@ -349,7 +367,8 @@ public class InventoryWeponSelectView : MonoBehaviour
             RefreshSelection();
             UpdatePreview();
             UpdateEnchantPanel();
-            FocusAfterFrame(GetWeaponSelectable(FindWeaponIndex(last)));
+            UpdateInstructions();
+            FocusWeapon(last);
             return;
         }
         var menu = FindFirstObjectByType<MeneManager>();
@@ -360,13 +379,6 @@ public class InventoryWeponSelectView : MonoBehaviour
         }
     }
 
-    private int FindWeaponIndex(WeaponInstance weapon)
-    {
-        var weapons = _inventory.GetAllWeapons();
-        for (int i = 0; i < weapons.Count; i++) if (weapons[i] == weapon) return i;
-        return -1;
-    }
-
     /// <summary>先に選んだ武器の種類と選択した0～3個の付呪で完成品を作り、素材2本と入れ替える。</summary>
     public bool TrySynthesize()
     {
@@ -374,7 +386,8 @@ public class InventoryWeponSelectView : MonoBehaviour
             !_selectingEnchantments || _selectedWeapons.Count != MaxSelectCount) return false;
         var first = _selectedWeapons[0];
         var second = _selectedWeapons[1];
-        if (FindWeaponIndex(first) < 0 || FindWeaponIndex(second) < 0 || first.weaponTemplate == null) return false;
+        var weapons = _inventory.GetAllWeapons();
+        if (!weapons.Contains(first) || !weapons.Contains(second) || first.weaponTemplate == null) return false;
         var result = new WeaponInstance(first.weaponTemplate, _inventory.defaultEnchantmentDB);
         result.SetEnchantments(_enchantSelectionPanel.GetSelectedEnchantments().ToArray());
         // 保存・素材を装備していた場合の完成品への装備補正は既存処理に任せる。
@@ -422,9 +435,9 @@ public class InventoryWeponSelectView : MonoBehaviour
     [ContextMenu("Random Synthesis Debug")]
     public void RandomSynthesisDebug()
     {
-        if (_inventory == null || _inventory.GetAllWeapons().Count < 2) return;
+        if (_inventory == null || _listOptions.Count < 2) return;
         ResetSelection();
-        var indexes = Enumerable.Range(0, _inventory.GetAllWeapons().Count).OrderBy(_ => Random.value).Take(2).ToArray();
+        var indexes = Enumerable.Range(0, _listOptions.Count).OrderBy(_ => Random.value).Take(2).ToArray();
         SelectWeapon(indexes[0]);
         SelectWeapon(indexes[1]);
         var selectedIndexes = new List<int>();

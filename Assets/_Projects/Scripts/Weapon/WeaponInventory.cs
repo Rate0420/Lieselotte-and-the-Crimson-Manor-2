@@ -423,7 +423,7 @@ public class WeaponInventory : MonoBehaviour
             var slots = new List<EnchantmentSlot>();
             foreach (var e in w.enchantments)
             {
-                slots.Add(new EnchantmentSlot(e.enchantName, e.enchantLevel));
+                slots.Add(EnchantmentSlot.CreateWithExtendedLevel(e.enchantName, e.enchantLevel));
             }
 
             instance.SetEnchantments(slots.ToArray());
@@ -446,15 +446,22 @@ public class WeaponInventory : MonoBehaviour
         Debug.Log("ロード");
     }
 
+    /// <summary>セーブから復元できる武器テンプレートを登録順に返す。</summary>
+    public IEnumerable<WeaponTemplate> GetRegisteredWeaponTemplates()
+    {
+        if (sword_ShieldTemplate != null) yield return sword_ShieldTemplate;
+        if (greatswordTemplate != null) yield return greatswordTemplate;
+        if (rapierTemplate != null) yield return rapierTemplate;
+        if (vermilion != null) yield return vermilion;
+        if (vermilionBerserker != null) yield return vermilionBerserker;
+        if (vermilionFighter != null) yield return vermilionFighter;
+    }
+
     internal WeaponTemplate GetTemplateByID(string id)
     {
         if (string.IsNullOrEmpty(id)) return null;
-        if (sword_ShieldTemplate != null && sword_ShieldTemplate.weaponName == id) return sword_ShieldTemplate;
-        if (greatswordTemplate != null && greatswordTemplate.weaponName == id) return greatswordTemplate;
-        if (rapierTemplate != null && rapierTemplate.weaponName == id) return rapierTemplate;
-        if (vermilion != null && vermilion.weaponName == id) return vermilion;
-        if (vermilionBerserker != null && vermilionBerserker.weaponName == id) return vermilionBerserker;
-        if (vermilionFighter != null && vermilionFighter.weaponName == id) return vermilionFighter;
+        foreach (var template in GetRegisteredWeaponTemplates())
+            if (template.weaponName == id) return template;
         return null;
     }
 

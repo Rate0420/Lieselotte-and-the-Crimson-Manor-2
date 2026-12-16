@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -76,7 +77,8 @@ public sealed class SelectSceneKonamiReward : MonoBehaviour
         bool pressedTogether = _commandIndex == Command.Length - 1 && pressedA;
         if (pressedTogether) _commandIndex++;
         LogCommandInput(input.Value, pressedTogether: pressedTogether);
-        if (_commandIndex < Command.Length) return false;
+        // コマンド中に受理したBはステージ選択の「戻る」に渡さない。
+        if (_commandIndex < Command.Length) return input.Value == CommandButton.B;
 
         _commandIndex = 0;
         _previousSelection = events.currentSelectedGameObject;
@@ -118,26 +120,41 @@ public sealed class SelectSceneKonamiReward : MonoBehaviour
         return null;
     }
 
+    internal static WeaponInstance CreateReward(WeaponInventory inventory)
+    {
+        var database = inventory != null ? inventory.defaultEnchantmentDB : null;
+        if (database == null || database.EnchantmentData == null) return null;
+
+        var templates = new List<WeaponTemplate>(inventory.GetRegisteredWeaponTemplates());
+        if (templates.Count == 0) return null;
+
+        var candidates = new List<EnchantmentSlot>();
+        foreach (var entry in database.EnchantmentData)
+        {
+            if (entry?.Efficacy is not { Length: > 1 } || entry.Name == EnchantmentName.なし) continue;
+
+            var slot = EnchantmentSlot.CreateWithExtendedLevel(entry.Name, RewardLevel);
+            float efficacy = slot.GetEfficacy(database);
+            // 移動を逆転させる効果と、正の値でないため発動しない敵弱体化は報酬候補から外す。
+            if (entry.Name == EnchantmentName.移動速度上昇 && efficacy < 0f) continue;
+            if ((entry.Name == EnchantmentName.敵攻撃低下 || entry.Name == EnchantmentName.移動低下) && efficacy <= 0f) continue;
+            candidates.Add(slot);
+        }
+        if (candidates.Count == 0) return null;
+
+        var template = templates[UnityEngine.Random.Range(0, templates.Count)];
+        var weapon = new WeaponInstance(template, database);
+        weapon.SetEnchantments(new[] { candidates[UnityEngine.Random.Range(0, candidates.Count)] });
+        return weapon;
+    }
+
     private void GrantReward()
     {
+        if (_resultSource == null) return;
+
         var inventory = WeaponInventory.Instance;
-        var database = inventory != null ? inventory.defaultEnchantmentDB : null;
-        if (_resultSource == null || database == null || database.EnchantmentData == null) return;
-
-        var equipped = inventory.GetWeapon(inventory.equipmentIndex);
-        var template = inventory.GetTemplateByID(equipped?.templateName) ?? inventory.sword_ShieldTemplate;
-        if (template == null) return;
-
-        var candidates = database.EnchantmentData.FindAll(entry =>
-            entry?.Efficacy is { Length: > 1 } && entry.Name != EnchantmentName.なし &&
-            // 現行テーブルでは移動速度上昇の効果が負で、+999にすると逆方向へ移動する。
-            (entry.Name != EnchantmentName.移動速度上昇 ||
-             new EnchantmentSlot(entry.Name, RewardLevel).GetEfficacy(database) >= 0f));
-        if (candidates.Count == 0) return;
-
-        var name = candidates[UnityEngine.Random.Range(0, candidates.Count)].Name;
-        var weapon = new WeaponInstance(template, database);
-        weapon.SetEnchantments(new[] { new EnchantmentSlot(name, RewardLevel) });
+        var weapon = CreateReward(inventory);
+        if (weapon == null) return;
         try
         {
             if (!inventory.AddWeapon(weapon)) return;

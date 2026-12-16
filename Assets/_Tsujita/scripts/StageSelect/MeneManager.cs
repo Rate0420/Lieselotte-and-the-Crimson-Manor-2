@@ -65,6 +65,16 @@ public class MeneManager : MonoBehaviour
         _pendingPanelFocus = StartCoroutine(SelectAfterPanelSwitch(GetHomeFocus()));
     }
 
+    /// <summary>ステージ選択を閉じて、開始メニューのカーソルを復元する。</summary>
+    public bool TryReturnFromStageSelect()
+    {
+        if (!_stageFlg || !stagePanel.activeInHierarchy ||
+            (FadeSceneChanger.Instance != null && FadeSceneChanger.Instance.isFading)) return false;
+
+        ShowHome();
+        return true;
+    }
+
     /// <summary>
     /// ステージ選択パネル表示
     /// </summary>

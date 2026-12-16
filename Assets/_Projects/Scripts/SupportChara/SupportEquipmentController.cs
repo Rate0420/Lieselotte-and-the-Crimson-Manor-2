@@ -138,9 +138,6 @@ public class SupportEquipmentController : MonoBehaviour
             int found = System.Array.IndexOf(_supports, _loadout.Get(slot));
             if (found >= 0 && found < VisibleCount) { _focusedIndex = found; break; }
         }
-        if (_instructionText != null)
-            _instructionText.text = VisibleCount == 0 ? "使えるサポートがありません <color=red>B</color>=戻る"
-                : "スティック/十字キー=移動 <color=blue>X</color>=Xにセット <color=yellow>Y</color>=Yにセット <color=red>B</color>=戻る";
         FocusAfterFrame(_focusedIndex);
     }
 
@@ -171,22 +168,14 @@ public class SupportEquipmentController : MonoBehaviour
             view.OnSelectClicked -= OnRowClicked;
             view.OnSelectClicked += OnRowClicked;
             view.gameObject.SetActive(true);
-            // 右側の枠へ飛ばないよう、一覧の上下だけを移動先に指定する。
-            view.Selectable.navigation = new UnityEngine.UI.Navigation
-            {
-                mode = UnityEngine.UI.Navigation.Mode.Explicit,
-                selectOnUp = i > 0 ? _dataList[i - 1].Selectable : null
-            };
-            if (i > 0)
-            {
-                var navigation = _dataList[i - 1].Selectable.navigation;
-                navigation.selectOnDown = view.Selectable;
-                _dataList[i - 1].Selectable.navigation = navigation;
-            }
         }
+        InventoryListNavigation.Apply(_dataList, count);
         _focusedView = null;
         RefreshMarks();
         _scroll.UpdatePadding(_dataList);
+        if (_instructionText != null)
+            _instructionText.text = count == 0 ? "使えるサポートがありません <color=red>B</color>=戻る"
+                : $"上下=1件移動 {InventoryListNavigation.HorizontalHint} <color=blue>X</color>=Xにセット <color=yellow>Y</color>=Yにセット <color=red>B</color>=戻る";
     }
 
     private InventoryWeponDataView GetOrCreateView(int index)
