@@ -31,12 +31,16 @@ public class ScoreManager : MonoBehaviour
     private int totalScore; //合計スコア
 
     private int stageNo;    // ステージ番号
+
+    // 最後のステージの番号(ボタンから渡すステージ番号と同じ基準で、ステージが増えたらここを変える)
+    [SerializeField] private int lastStageNo = 5;
     private int rankNo;     // ランク番号
 
     private void Start()
     {
         ScoreReceipt();
-        higeScore = PlayerPrefs.GetInt("HigeScore" + stageNo);
+        // ハイスコアはキャラごとに別のキーで保存する(リーゼロッテは今までと同じキー)
+        higeScore = PlayerPrefs.GetInt(PlayCharacter.HighScoreKey(stageNo));
         ScoreCalculation();
     }
 
@@ -77,7 +81,7 @@ public class ScoreManager : MonoBehaviour
         if (totalScore > higeScore)
         {
             // もし現在ステージが5(最後)であり、更新前スコアが0(未クリア)であった場合、エンディングのフラグを立てる
-            if (stageNo == 5 && higeScore >= 0)
+            if (stageNo == lastStageNo && higeScore >= 0)
             {
                 Debug.Log("ステージナンバーは" + stageNo);
                 Debug.Log("ハイスコアは" + higeScore);
@@ -85,7 +89,7 @@ public class ScoreManager : MonoBehaviour
             }
             Debug.Log("ハイスコアだよ");
             higeScore = totalScore;
-            PlayerPrefs.SetInt("HigeScore" + stageNo, totalScore);
+            PlayerPrefs.SetInt(PlayCharacter.HighScoreKey(stageNo), totalScore);
             PlayerPrefs.Save();
         }
         Ranking();
@@ -123,4 +127,5 @@ public class ScoreManager : MonoBehaviour
             rankNo = 3;
         else if (0 <= totalScore)
             rankNo = 4;
-    }}
+    }
+}

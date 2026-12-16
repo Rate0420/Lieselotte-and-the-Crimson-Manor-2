@@ -3,7 +3,7 @@ using UnityEngine;
 public class StageClearCheck : MonoBehaviour
 {
     /// <summary>
-    /// ステージ解放
+    /// ステージ解放,ステージクリア時に自身のステージ番号を使って呼ぶ
     /// </summary>
     public static void SetStageClear(int stageNo)
     {

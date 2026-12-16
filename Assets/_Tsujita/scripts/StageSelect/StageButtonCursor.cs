@@ -15,6 +15,8 @@ public class StageButtonCursor : MonoBehaviour,
     [SerializeField] private int stageNo;
     [SerializeField] private TextMeshProUGUI higeScoreText;
 
+    [SerializeField] bool isVermilion;
+
     private int higeScore;
     
     private Color nolmalColor;
@@ -24,13 +26,15 @@ public class StageButtonCursor : MonoBehaviour,
     {
         ColorUtility.TryParseHtmlString(normalColorCode, out nolmalColor);
         ColorUtility.TryParseHtmlString(selectedColorCode, out selectedColor);
-        higeScore = PlayerPrefs.GetInt("HigeScore" + stageNo);
-        higeScoreText.text = "ハイスコア ： " + higeScore;
     }
 
     private void Start()
     {
         infoPanel.SetActive(false);
+        
+        if(isVermilion) higeScore = PlayerPrefs.GetInt(PlayCharacter.HighScoreKey(stageNo, true));
+        else higeScore = PlayerPrefs.GetInt(PlayCharacter.HighScoreKey(stageNo,false));
+        higeScoreText.text = "ハイスコア ： " + higeScore;
     }
 
     /// <summary>

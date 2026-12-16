@@ -137,7 +137,7 @@ public class WeaponInventoryUI : MonoBehaviour
 
         // 上下移動
 
-        if(moveInput.y > 0.5f)
+        if (moveInput.y > 0.5f)
         {
             selectIndex = Mathf.Clamp(selectIndex - 5, 0, slotList.Count - 1);
             moveTimer = moveInterval;
@@ -212,12 +212,12 @@ public class WeaponInventoryUI : MonoBehaviour
         // スロットのハイライト更新
         for (int i = 0; i < slotList.Count; i++)
         {
-            slotList[i].SetHighlight(i == selectIndex, i == equippedIndex);
+            slotList[i].SetHighlight(i == selectIndex, IsEquipped(i));
         }
 
         // 選択中武器の詳細表示
         var weapon = inventory.GetWeapon(selectIndex);
-        
+
         // アイコンと武器の説明をセットする
         switch (weapon.WeaponType)
         {
@@ -260,10 +260,17 @@ public class WeaponInventoryUI : MonoBehaviour
         equipmentEnchantmentTexts[1].text = enchantmentTexts[1].text;
         equipmentEnchantmentTexts[2].text = enchantmentTexts[2].text;
 
-        // 選択した武器番号をWeaponInventoryに伝える
-        inventory.equipmentIndex = equippedIndex;
+        // 選択した武器をWeaponInventoryに伝える。どちらのキャラの装備になるかは武器の種類で決まる。
+        // 画面を開いたときの表示更新(_isFlgがfalse)では、装備を変えない。
+        if (_isFlg) inventory.TryEquipWeapon(inventory.GetWeapon(equippedIndex));
 
         if (_isFlg) soundPush.WeaponPush();
+    }
+
+    // どちらかのキャラが装備している武器か
+    bool IsEquipped(int index)
+    {
+        return index == inventory.GetEquipmentIndex(false) || index == inventory.GetEquipmentIndex(true);
     }
 
     void ScrollToSelection()

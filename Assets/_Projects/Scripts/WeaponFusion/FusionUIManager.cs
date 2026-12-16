@@ -84,40 +84,31 @@ public class FusionUIManager : MonoBehaviour
             WeaponInventory.Instance.defaultEnchantmentDB
         );
 
-        // インベントリ更新
-        SafeRemoveWeapons(weaponIndexA, weaponIndexB);
-        WeaponInventory.Instance.AddWeapon(newWeapon);
+        // 素材2本を完成品1本へ入れ替える。
+        // 装備番号のずれ直し(素材を装備していたキャラは、完成品が同じキャラ用なら完成品を装備)、
+        // 装備できる武器がなくなったキャラへの初期武器の追加、保存、UIへの通知まで、WeaponInventory側でまとめて行う。
+        if (!WeaponInventory.Instance.TryReplaceWeapons(weaponA, weaponB, newWeapon))
+        {
+            Debug.LogError("武器の合成に失敗しました");
+            return;
+        }
 
-        // 生成武器のインデックス保存
-        createdWeaponIndex = WeaponInventory.Instance.GetAllWeapons().Count - 1;
-
-        // 生成した武器の保存
-        inventory.SaveInventory();
+        // 生成武器のインデックス保存(完成品のあとに初期武器が追加されることがあるので、末尾とは限らない)
+        createdWeaponIndex = FindWeaponIndex(newWeapon);
 
         // 結果表示パネルへ
         ChangeState(FusionUIState.EnchantResultPanel);
     }
 
-    void SafeRemoveWeapons(int indexA, int indexB)
+    // 完成品の所持一覧での位置(見つからなければ-1)
+    int FindWeaponIndex(WeaponInstance weapon)
     {
-        var inventory = WeaponInventory.Instance;
-
-        bool removedEquipped =
-            inventory.equipmentIndex == indexA ||
-            inventory.equipmentIndex == indexB;
-
-        // 大きい index から消す（重要）
-        int max = Mathf.Max(indexA, indexB);
-        int min = Mathf.Min(indexA, indexB);
-
-        inventory.RemoveWeapon(max);
-        inventory.RemoveWeapon(min);
-
-        if (removedEquipped)
+        var weapons = WeaponInventory.Instance.GetAllWeapons();
+        for (int i = 0; i < weapons.Count; i++)
         {
-            inventory.equipmentIndex = 0; // 一個目の奴に変更
-            Debug.Log("装備中武器が合成されたため解除しました");
+            if (weapons[i] == weapon) return i;
         }
+        return -1;
     }
 
 

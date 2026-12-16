@@ -33,7 +33,7 @@ public class ResultTextScore : MonoBehaviour
     public void GetScore()
     {
         stageNo = ScoreData.instance.stageNoData;
-        higeScore = PlayerPrefs.GetInt("HigeScore" + stageNo);
+        higeScore = PlayerPrefs.GetInt(PlayCharacter.HighScoreKey(stageNo));
         // ステージ数の受け取り
     }
 
